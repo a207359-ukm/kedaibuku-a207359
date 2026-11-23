@@ -57,20 +57,58 @@ def latest_fx_rate():
     return rate["middle_rate"], rate["date"]
 
 
+# def clean_books():
+#     b = pd.read_csv(f"{BRONZE}/books.csv").drop_duplicates("book_id")
+#     rate, rate_date = latest_fx_rate()
+#     b["price_gbp"] = b["price_raw"].str.replace(r"[^0-9.]", "", regex=True).astype(float)
+#     b["price_myr"] = (b["price_gbp"] * rate).round(2)
+#     b["fx_rate_date"] = pd.to_datetime(rate_date)
+#     b["rating"] = b["rating_raw"].map(RATING).astype("Int64")
+#     b["in_stock"] = b["availability"].str.contains("In stock", na=False)
+#     b = b[["book_id", "title", "category", "price_gbp", "price_myr", "fx_rate_date", "rating", "in_stock"]]
+
+#     assert_min_rows(b, 900, "books")
+#     assert_unique(b, "book_id", "books")
+#     assert_not_null(b, "rating", "books")
+#     assert_between(b, "price_gbp", 0.01, 500, "books")
+#     return b
+
+
 def clean_books():
     b = pd.read_csv(f"{BRONZE}/books.csv").drop_duplicates("book_id")
+
+    # Clean invalid book categories
+    b["category"] = b["category"].astype("string").str.strip()
+
+    invalid_categories = ["Default", "Add a comment"]
+    invalid = b["category"].isin(invalid_categories)
+
+    print(f"books: {invalid.sum()} invalid categories cleaned")
+
+    b.loc[invalid, "category"] = "Uncategorized"
+
     rate, rate_date = latest_fx_rate()
-    b["price_gbp"] = b["price_raw"].str.replace(r"[^0-9.]", "", regex=True).astype(float)
+    b["price_gbp"] = b["price_raw"].str.replace(
+        r"[^0-9.]", "", regex=True
+    ).astype(float)
     b["price_myr"] = (b["price_gbp"] * rate).round(2)
     b["fx_rate_date"] = pd.to_datetime(rate_date)
     b["rating"] = b["rating_raw"].map(RATING).astype("Int64")
-    b["in_stock"] = b["availability"].str.contains("In stock", na=False)
-    b = b[["book_id", "title", "category", "price_gbp", "price_myr", "fx_rate_date", "rating", "in_stock"]]
+    b["in_stock"] = b["availability"].str.contains(
+        "In stock", na=False
+    )
+
+    b = b[[
+        "book_id", "title", "category", "price_gbp",
+        "price_myr", "fx_rate_date", "rating", "in_stock"
+    ]]
 
     assert_min_rows(b, 900, "books")
     assert_unique(b, "book_id", "books")
     assert_not_null(b, "rating", "books")
+    assert_not_null(b, "category", "books")
     assert_between(b, "price_gbp", 0.01, 500, "books")
+
     return b
 
 

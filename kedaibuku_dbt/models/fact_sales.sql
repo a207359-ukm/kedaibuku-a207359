@@ -9,3 +9,7 @@ select
     round((o.quantity * b.list_price_myr)::numeric, 2)      as revenue_myr
 from {{ source('silver', 'orders') }} o
 join {{ ref('dim_book') }} b on b.book_id = o.book_id
+LEFT JOIN {{ ref('dim_date') }} d
+    ON d.date_key = TO_CHAR(o.order_date, 'YYYYMMDD')::INTEGER
+LEFT JOIN {{ ref('dim_customer') }} c
+    ON o.customer_id = c.customer_id
