@@ -39,7 +39,7 @@ default_args = {
     tags=["tttc3213"],
 )
 def kedaibuku_pipeline():
-
+    
     @task
     def extract_books():
         use_project()
@@ -65,6 +65,14 @@ def kedaibuku_pipeline():
         import load_gold
         load_gold.run()
 
+    @task 
+    def apply_governance(): 
+        use_project() 
+        from pathlib import Path 
+        from db import get_engine 
+        with get_engine().begin() as conn: 
+            conn.exec_driver_sql(Path("sql/governance.sql").read_text()) 
+
     @task
     def check_gold():
         use_project()
@@ -78,7 +86,7 @@ def kedaibuku_pipeline():
             raise ValueError(f"gold check failed: {rows} rows, {negative} negative revenues")
         logging.info("gold.fact_sales OK: %s rows", rows)
 
-    [extract_books(), extract_fx()] >> transform_silver() >> load_gold() >> check_gold()
+    [extract_books(), extract_fx()] >> transform_silver() >> load_gold() >> apply_governance() >> check_gold() 
 
 
 kedaibuku_pipeline()
